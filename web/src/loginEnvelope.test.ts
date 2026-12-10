@@ -1,7 +1,15 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, login } from './api';
 
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-01T11:00:00Z'));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('login credential envelope hardening', () => {
   const valid = {
@@ -15,6 +23,8 @@ describe('login credential envelope hardening', () => {
     ['embedded space', { accessToken: 'token with space' }],
     ['newline', { accessToken: 'token\nAuthorization: Basic secret' }],
     ['leading whitespace', { accessToken: ' token' }],
+    ['expired credential', { expiresAt: '2026-12-01T10:59:59Z' }],
+    ['expiry at current instant', { expiresAt: '2026-12-01T11:00:00Z' }],
     ['local expiry', { expiresAt: '2026-12-01T12:00:00' }],
     ['date-only expiry', { expiresAt: '2026-12-01' }],
     ['non-ISO expiry', { expiresAt: 'December 1, 2026' }]
