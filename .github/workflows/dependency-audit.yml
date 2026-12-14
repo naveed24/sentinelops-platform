@@ -1,0 +1,54 @@
+name: Dependency vulnerability audit
+
+on:
+  pull_request:
+    paths:
+      - 'pom.xml'
+      - 'web/package.json'
+      - 'web/package-lock.json'
+      - '.github/workflows/dependency-audit.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'pom.xml'
+      - 'web/package.json'
+      - 'web/package-lock.json'
+      - '.github/workflows/dependency-audit.yml'
+  schedule:
+    - cron: '23 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      # Include development dependencies: build tooling is part of the supply chain.
+      - run: npm audit --audit-level=high
+
+  maven-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      # Resolve the complete Maven dependency graph and query Sonatype OSS Index.
+      # Fail on known vulnerabilities or scanner errors; never suppress findings.
+      - run: mvn -B -ntp org.sonatype.ossindex.maven:ossindex-maven-plugin:3.2.0:audit
