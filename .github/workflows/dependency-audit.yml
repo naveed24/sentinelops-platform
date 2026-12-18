@@ -39,16 +39,15 @@ jobs:
       - run: npm audit --audit-level=high
 
   maven-audit:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      # Resolve the complete Maven dependency graph and query Sonatype OSS Index.
-      # Fail on known vulnerabilities or scanner errors; never suppress findings.
-      - run: mvn -B -ntp org.sonatype.ossindex.maven:ossindex-maven-plugin:3.2.0:audit
+    # OSV resolves Maven manifests without a Sonatype account or API secret.
+    # Use the upstream fail-closed scanner and retain its SARIF artifact.
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@f8f3fb0a2618b9b5c1a9f333f6134262c1b39821 # v2.8.0
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    with:
+      scan-args: |-
+        --lockfile=./pom.xml
+      upload-sarif: false
+      fail-on-vuln: true
